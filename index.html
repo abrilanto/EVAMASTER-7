@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EVA GEN · Tablero de evaluación formativa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Paleta cálida ------------------------------------------------ */
+    --bg:        #FBF4EC;   /* lino tibio                */
+    --bg-2:      #F6EADB;   /* arena                     */
+    --surface:   #FFFDFA;   /* tarjeta                   */
+    --ink:       #3A2218;   /* cacao profundo (texto)    */
+    --ink-soft:  #7A5A48;   /* texto secundario          */
+    --line:      #EADAC8;   /* divisores                 */
+
+    --honey:     #E8943B;   /* acento principal (miel)   */
+    --clay:      #E07A5F;   /* terracota                 */
+    --deep-clay: #C44536;   /* clay profundo / alerta    */
+    --gold:      #E9C46A;   /* dorado suave              */
+    --olive:     #7A9E3F;   /* verde cálido / logro      */
+    --rose:      #CB8588;   /* rosa polvo                */
+    --plum:      #8A4B52;   /* ciruela (titulares acento)*/
+
+    --good:      #7A9E3F;
+    --warn:      #E8943B;
+    --bad:       #C44536;
+
+    --radius:    20px;
+    --shadow:    0 1px 2px rgba(58,34,24,.05), 0 10px 30px -12px rgba(58,34,24,.18);
+    --shadow-sm: 0 1px 2px rgba(58,34,24,.06), 0 6px 16px -10px rgba(58,34,24,.16);
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:'Inter',system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 500px at 85% -10%, #FCE7C8 0%, rgba(252,231,200,0) 55%),
+      radial-gradient(900px 500px at -5% 0%, #F8DFD0 0%, rgba(248,223,208,0) 50%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+  h1,h2,h3,h4{font-family:'Outfit',sans-serif;margin:0;letter-spacing:-.01em}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 24px 80px}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    padding:26px 0 18px;
+  }
+  .brand{display:flex;align-items:center;gap:13px}
+  .logo{
+    width:46px;height:46px;border-radius:13px;flex:none;
+    background:linear-gradient(135deg,var(--honey),var(--clay));
+    display:grid;place-items:center;color:#fff;font-family:'Outfit';font-weight:800;
+    font-size:20px;box-shadow:0 8px 18px -8px rgba(224,122,95,.7);
+  }
+  .brand h1{font-size:20px;font-weight:800;line-height:1.1}
+  .brand p{margin:1px 0 0;font-size:12.5px;color:var(--ink-soft);font-weight:500}
+  .top-meta{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .chip{
+    background:var(--surface);border:1px solid var(--line);border-radius:999px;
+    padding:8px 15px;font-size:13px;font-weight:600;color:var(--ink-soft);
+    display:flex;align-items:center;gap:8px;box-shadow:var(--shadow-sm);
+  }
+  .chip b{color:var(--ink);font-weight:700}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--olive)}
+
+  /* ---------- Section heads ---------- */
+  .eyebrow{
+    font-family:'Outfit';font-size:12px;font-weight:700;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--clay);margin:34px 0 14px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .eyebrow::after{content:"";height:1px;flex:1;background:var(--line)}
+
+  /* ---------- KPI band ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+  .kpi{
+    background:var(--surface);border:1px solid var(--line);border-radius:18px;
+    padding:16px 16px 15px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;
+  }
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--honey)}
+  .kpi.k-part::before{background:var(--olive)}
+  .kpi.k-avg::before{background:var(--gold)}
+  .kpi.k-log::before{background:var(--clay)}
+  .kpi.k-rec::before{background:var(--plum)}
+  .kpi.k-risk::before{background:var(--deep-clay)}
+  .kpi .lab{font-size:11.5px;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;line-height:1.25}
+  .kpi .val{font-family:'Outfit';font-weight:800;font-size:30px;margin-top:8px;line-height:1}
+  .kpi .sub{font-size:11.5px;color:var(--ink-soft);margin-top:6px;font-weight:500}
+  .kpi .sub .n{color:var(--plum);font-weight:700}
+  .trend{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;display:inline-block;margin-top:6px}
+  .trend.up{background:rgba(122,158,63,.16);color:#557026}
+  .trend.flat{background:rgba(232,148,59,.16);color:#9a5d12}
+
+  /* ---------- Panel grid ---------- */
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .panel{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;box-shadow:var(--shadow);position:relative;
+  }
+  .panel.full{grid-column:1 / -1}
+  .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}
+  .panel-head h3{font-size:17px;font-weight:700}
+  .panel-head .hint{font-size:12.5px;color:var(--ink-soft);margin-top:3px;font-weight:500;max-width:46ch}
+  .tag{
+    font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;flex:none;
+    background:var(--bg-2);color:var(--plum);font-family:'Outfit';letter-spacing:.02em;
+  }
+  .tag.signature{background:linear-gradient(135deg,var(--honey),var(--clay));color:#fff}
+
+  /* ---------- Donut ---------- */
+  .donut-row{display:flex;align-items:center;gap:22px;margin-top:10px;flex-wrap:wrap}
+  .legend{display:flex;flex-direction:column;gap:9px;flex:1;min-width:180px}
+  .leg{display:flex;align-items:center;gap:10px;font-size:13.5px}
+  .leg .sw{width:13px;height:13px;border-radius:4px;flex:none}
+  .leg .name{font-weight:600;color:var(--ink)}
+  .leg .rng{color:var(--ink-soft);font-size:12px;font-weight:500}
+  .leg .ct{margin-left:auto;font-family:'Outfit';font-weight:700;font-size:14px}
+  .leg .pct{color:var(--ink-soft);font-size:12px;font-weight:600;width:42px;text-align:right}
+
+  /* ---------- Bars (áreas) ---------- */
+  .barlist{display:flex;flex-direction:column;gap:13px;margin-top:14px}
+  .bar-row{display:grid;grid-template-columns:1fr;gap:5px}
+  .bar-row .top{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600}
+  .bar-row .top .freq{color:var(--ink-soft);font-weight:700;font-family:'Outfit'}
+  .track{height:11px;background:var(--bg-2);border-radius:999px;overflow:hidden}
+  .fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--honey),var(--clay));transition:width 1s cubic-bezier(.2,.7,.2,1)}
+
+  /* ---------- Recovery signature ---------- */
+  .rec-flow{display:flex;flex-direction:column;gap:0;margin-top:14px}
+  .rec-bignum{display:flex;align-items:baseline;gap:12px;margin:4px 0 16px}
+  .rec-bignum .big{font-family:'Outfit';font-weight:800;font-size:46px;line-height:.9;
+    background:linear-gradient(135deg,var(--honey),var(--deep-clay));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .rec-bignum .meta{font-size:13px;color:var(--ink-soft);font-weight:500}
+  .rec-bignum .meta b{color:var(--plum);font-weight:700}
+  .flowbar{display:flex;height:60px;border-radius:14px;overflow:hidden;box-shadow:var(--shadow-sm);margin-top:4px}
+  .flowbar .seg{display:flex;flex-direction:column;justify-content:center;padding:0 14px;color:#fff;min-width:0}
+  .flowbar .seg .pv{font-family:'Outfit';font-weight:800;font-size:19px;line-height:1}
+  .flowbar .seg .pl{font-size:11px;font-weight:600;opacity:.92;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .seg.rec{background:linear-gradient(135deg,var(--olive),#5f8230)}
+  .seg.per{background:linear-gradient(135deg,var(--deep-clay),#9c2f23)}
+  .rec-note{font-size:12px;color:var(--ink-soft);margin-top:13px;display:flex;gap:8px;align-items:flex-start}
+  .rec-note svg{flex:none;margin-top:1px}
+
+  /* ---------- Matrix ---------- */
+  .matrix-wrap{overflow-x:auto;margin-top:14px;border-radius:14px;border:1px solid var(--line)}
+  table.matrix{border-collapse:collapse;width:100%;font-size:13px;min-width:760px}
+  table.matrix th,table.matrix td{padding:0;text-align:center}
+  table.matrix thead th{
+    background:var(--bg-2);font-family:'Outfit';font-weight:700;font-size:11.5px;color:var(--plum);
+    padding:9px 6px;position:sticky;top:0;border-bottom:1px solid var(--line);
+  }
+  table.matrix thead th.qh{font-size:11px}
+  table.matrix thead th .ct{display:block;font-size:9px;font-weight:600;color:var(--ink-soft);letter-spacing:.03em;margin-top:1px}
+  .stud-cell{
+    text-align:left!important;padding:7px 12px!important;font-weight:600;white-space:nowrap;
+    cursor:pointer;position:sticky;left:0;background:var(--surface);border-right:1px solid var(--line);
+  }
+  .stud-cell:hover{background:var(--bg-2);color:var(--clay)}
+  table.matrix tbody tr:nth-child(even) .stud-cell{background:#FFFBF5}
+  .cell{width:40px;height:38px;font-family:'Outfit';font-weight:700;font-size:12px;color:var(--ink);position:relative}
+  .cell span{position:relative;z-index:1}
+  .tot-cell{font-family:'Outfit';font-weight:800;font-size:14px;border-left:1px solid var(--line);width:56px}
+  .matrix-foot{display:flex;gap:18px;align-items:center;margin-top:12px;flex-wrap:wrap;font-size:12px;color:var(--ink-soft)}
+  .scale{display:flex;align-items:center;gap:8px}
+  .scalebar{width:160px;height:10px;border-radius:999px;
+    background:linear-gradient(90deg,#C44536,#E8943B,#E9C46A,#9DB45A,#7A9E3F)}
+
+  /* ---------- Drill-down ---------- */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+  .tab{
+    font-family:'Outfit';font-weight:600;font-size:13.5px;padding:9px 16px;border-radius:999px;
+    border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);cursor:pointer;
+    transition:all .18s;
+  }
+  .tab:hover{border-color:var(--clay);color:var(--clay)}
+  .tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tabpane{display:none;animation:fade .3s ease}
+  .tabpane.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  table.data{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--surface);
+    border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  table.data th{background:var(--bg-2);font-family:'Outfit';font-weight:700;font-size:12px;
+    color:var(--plum);text-align:left;padding:11px 14px;letter-spacing:.02em}
+  table.data td{padding:10px 14px;border-top:1px solid var(--line)}
+  table.data tbody tr:hover{background:#FFFBF5}
+  .pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;font-family:'Outfit'}
+  .pill.comp{background:rgba(122,158,63,.16);color:#557026}
+  .pill.apli{background:rgba(232,148,59,.18);color:#9a5d12}
+  .pill.anal{background:rgba(196,69,54,.15);color:#9c2f23}
+  .mini-track{display:inline-block;width:90px;height:9px;background:var(--bg-2);border-radius:999px;overflow:hidden;vertical-align:middle;margin-right:8px}
+  .mini-fill{height:100%;border-radius:999px}
+
+  /* individual */
+  #pane-ind .ind-card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+  .ind-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .ava{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--clay));
+    display:grid;place-items:center;color:#fff;font-family:'Outfit';font-weight:800;font-size:16px;flex:none}
+  .ind-head h4{font-size:17px}
+  .ind-head .meta{font-size:12.5px;color:var(--ink-soft);font-weight:500}
+  .ind-mini-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+  .ind-mini-kpis div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+  .ind-mini-kpis .l{font-size:11px;color:var(--ink-soft);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+  .ind-mini-kpis .v{font-family:'Outfit';font-weight:800;font-size:21px;margin-top:4px}
+  .ind-cols{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin-top:16px}
+  .ind-cols ul{margin:8px 0 0;padding-left:18px;font-size:13.5px}
+  .ind-cols li{margin-bottom:6px}
+  .ind-cols h5{font-family:'Outfit';font-size:13px;font-weight:700;color:var(--plum);text-transform:uppercase;letter-spacing:.04em;margin:0}
+  .evo-chips{display:flex;align-items:center;gap:8px;margin-top:10px;font-family:'Outfit';font-weight:800}
+  .evo-chips .e{padding:7px 12px;border-radius:11px;color:#fff;font-size:15px}
+  .evo-chips .arrow{color:var(--olive);font-size:18px}
+  .hint-pick{font-size:13px;color:var(--ink-soft);margin-bottom:8px}
+
+  footer{margin-top:46px;padding-top:22px;border-top:1px solid var(--line);
+    font-size:12.5px;color:var(--ink-soft);display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+  footer .corr{background:rgba(122,158,63,.13);color:#557026;padding:4px 11px;border-radius:999px;font-weight:600}
+
+  /* tooltip */
+  #tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;font-size:12px;
+    padding:7px 11px;border-radius:9px;opacity:0;transition:opacity .12s;z-index:50;font-weight:500;
+    box-shadow:0 8px 24px -8px rgba(0,0,0,.4);max-width:220px;line-height:1.4}
+  #tip b{font-family:'Outfit'}
+
+  @media(max-width:1080px){
+    .kpis{grid-template-columns:repeat(3,1fr)}
+    .grid{grid-template-columns:1fr}
+    .ind-cols{grid-template-columns:1fr}
+  }
+  @media(max-width:560px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .kpi .val{font-size:25px}
+    .ind-mini-kpis{grid-template-columns:repeat(2,1fr)}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="tip"></div>
+<div class="wrap">
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">EG</div>
+      <div>
+        <h1>EVA GEN</h1>
+        <p>Tablero de evaluación formativa</p>
+      </div>
+    </div>
+    <div class="top-meta" id="topmeta">
+      <span class="chip"><span class="dot"></span>Cohorte 2026</span>
+      <span class="chip">Módulo&nbsp;<b>3 · IA Generativa en Educación</b></span>
+      <span class="chip">Actualizado&nbsp;<b>13 jun</b></span>
+    </div>
+  </header>
+
+  <!-- ============ KPI BAND ============ -->
+  <div class="eyebrow">Encabezado ejecutivo</div>
+  <div class="kpis" id="kpis">
+    <div class="kpi">
+      <div class="lab">Estudiantes evaluados</div>
+      <div class="val">26</div>
+      <div class="sub">de 30 habilitados</div>
+    </div>
+    <div class="kpi k-part">
+      <div class="lab">Tasa de participación</div>
+      <div class="val">93%</div>
+      <div class="sub">28 iniciaron · 26 finalizaron</div>
+    </div>
+    <div class="kpi k-avg">
+      <div class="lab">Puntaje promedio</div>
+      <div class="val">3,6<span style="font-size:16px;color:var(--ink-soft)">/5</span></div>
+      <div class="sub">mediana 3,7 · máx 4,9 · mín 1,8</div>
+    </div>
+    <div class="kpi k-log">
+      <div class="lab">Tasa de logro</div>
+      <div class="val">62%</div>
+      <div class="sub">16 de 26 con ≥ 3,5</div>
+    </div>
+    <div class="kpi k-rec">
+      <div class="lab">Tasa de recuperación</div>
+      <div class="val">67%</div>
+      <div class="sub"><span class="n">N = 118 errores</span> en 1.º intento</div>
+    </div>
+    <div class="kpi k-risk">
+      <div class="lab">Estudiantes en riesgo</div>
+      <div class="val">5</div>
+      <div class="sub" id="risk-sub" style="cursor:help;text-decoration:underline dotted">ver criterio</div>
+    </div>
+  </div>
+
+  <!-- ============ 6 PANELES PRINCIPALES ============ -->
+  <div class="eyebrow">Panel de desempeño · seis vistas principales</div>
+  <div class="grid">
+
+    <!-- 1 · Donut: distribución por nivel de dominio -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h3>Distribución por nivel de dominio</h3>
+          <p class="hint">Bandas cerradas, sin huecos entre rangos. Más informativo que el promedio solo.</p>
+        </div>
+        <span class="tag">Torta</span>
+      </div>
+      <div class="donut-row">
+        <svg id="donut" width="172" height="172" viewBox="0 0 172 172" role="img" aria-label="Distribución por nivel de dominio"></svg>
+        <div class="legend" id="donut-legend"></div>
+      </div>
+    </section>
+
+    <!-- 2 · Radar: capacidad cognitiva -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h3>Desempeño por capacidad cognitiva</h3>
+          <p class="hint">Revela si recuerdan conceptos pero fallan al aplicar o analizar. Polígono punteado = meta institucional 70%.</p>
+        </div>
+        <span class="tag">Araña</span>
+      </div>
+      <svg id="radar" width="100%" height="260" viewBox="0 0 360 260" role="img" aria-label="Radar de capacidades cognitivas" style="margin-top:6px"></svg>
+    </section>
+
+    <!-- 3 · Cascada: evolución entre intentos -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h3>Evolución entre intentos</h3>
+          <p class="hint">Promedio del curso a lo largo de los tres intentos formativos. La ganancia es el aprendizaje, no el punto de partida.</p>
+        </div>
+        <span class="tag">Cascada</span>
+      </div>
+      <svg id="waterfall" width="100%" height="250" viewBox="0 0 380 250" role="img" aria-label="Cascada de evolución entre intentos" style="margin-top:6px"></svg>
+    </section>
+
+    <!-- 4 · Recuperación formativa (signature) -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h3>Recuperación formativa</h3>
+          <p class="hint">El indicador diferencial de EVA GEN: de cada error inicial, cuántos se reconstruyeron tras la devolución.</p>
+        </div>
+        <span class="tag signature">Distintivo</span>
+      </div>
+      <div class="rec-flow" id="recflow">
+        <div class="rec-bignum">
+          <span class="big">67%</span>
+          <span class="meta">de los <b>118 errores</b> en primer intento se recuperaron tras la reformulación.<br>Muestra suficiente (mín. 30).</span>
+        </div>
+        <div class="flowbar">
+          <div class="seg rec" style="flex:79">
+            <span class="pv">79</span>
+            <span class="pl">Recuperados en 2.º intento</span>
+          </div>
+          <div class="seg per" style="flex:39">
+            <span class="pv">39</span>
+            <span class="pl">Error persistente</span>
+          </div>
+        </div>
+        <div class="rec-note">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C44536" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+          <span>Los <b>39 errores persistentes</b> no se resuelven con una devolución breve: requieren intervención pedagógica directa. Se concentran en <b>análisis</b> y <b>criterios éticos</b>.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 · Matriz de notas por alumno (full width) -->
+    <section class="panel full">
+      <div class="panel-head">
+        <div>
+          <h3>Matriz de notas por estudiante</h3>
+          <p class="hint">Puntaje por pregunta (0–5) y total. Click en un nombre abre su seguimiento individual. Cabecera: tipo cognitivo de cada pregunta.</p>
+        </div>
+        <span class="tag">Mapa de calor</span>
+      </div>
+      <div class="matrix-wrap">
+        <table class="matrix" id="matrix"></table>
+      </div>
+      <div class="matrix-foot">
+        <div class="scale">Menor&nbsp;<span class="scalebar"></span>&nbsp;Mayor dominio</div>
+        <div>· <span class="pill comp">C</span> Comprensión &nbsp; <span class="pill apli">Ap</span> Aplicación &nbsp; <span class="pill anal">An</span> Análisis</div>
+      </div>
+    </section>
+
+    <!-- 6 · Áreas conceptuales a reforzar -->
+    <section class="panel full">
+      <div class="panel-head">
+        <div>
+          <h3>Áreas conceptuales a reforzar</h3>
+          <p class="hint">Frecuencia con que cada concepto aparece en los informes de EVA GEN. Orienta clases de repaso y materiales.</p>
+        </div>
+        <span class="tag">Frecuencia</span>
+      </div>
+      <div class="barlist" id="areas"></div>
+    </section>
+
+  </div>
+
+  <!-- ============ DRILL-DOWN ============ -->
+  <div class="eyebrow">Diagnóstico y seguimiento · detalle (drill-down)</div>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-pane="preg">Desempeño por pregunta</button>
+    <button class="tab" data-pane="dist">Distractores</button>
+    <button class="tab" data-pane="reco">Recomendaciones</button>
+    <button class="tab" data-pane="ind">Seguimiento individual</button>
+  </div>
+
+  <div class="tabpane active" id="pane-preg">
+    <table class="data" id="tbl-preg"></table>
+  </div>
+
+  <div class="tabpane" id="pane-dist">
+    <table class="data" id="tbl-dist"></table>
+  </div>
+
+  <div class="tabpane" id="pane-reco">
+    <table class="data" id="tbl-reco"></table>
+  </div>
+
+  <div class="tabpane" id="pane-ind">
+    <p class="hint-pick">Estudiante seleccionado — o elegí cualquier nombre en la matriz de arriba:</p>
+    <div id="ind-content"></div>
+  </div>
+
+  <footer>
+    <span class="corr">✓ 3 correcciones aplicadas</span>
+    <span>Bandas de dominio sin huecos · N visible en recuperación · "En riesgo" definido</span>
+    <span style="margin-left:auto">Datos en vivo desde Google Sheets · EVA GEN</span>
+  </footer>
+
+</div>
+
+<script>
+/* ============================================================
+   EVA GEN · capa de datos en vivo (conecta con Apps Script /exec)
+   EDITÁ SOLO ESTAS DOS LÍNEAS SI HACE FALTA:
+   ============================================================ */
+const CONFIG = {
+  API_URL: "https://script.google.com/macros/s/AKfycbzBKauwWQRO_diBddN7qTPnCry43QQPMgrvvyC45Z2NQuwPBc4xKK4eHZQ5tCFEMlgO/exec",
+  READ_TOKEN: "EVAGEN2_LECTURA_2026_XDNSMMNR6B"
+};
+
+const PALETTE = {honey:'#E8943B',clay:'#E07A5F',deepClay:'#C44536',gold:'#E9C46A',olive:'#7A9E3F',rose:'#CB8588',plum:'#8A4B52'};
+const BLOOM = ['Recordar','Comprender','Aplicar','Analizar','Evaluar'];
+const NIVEL_TIPO = {Recordar:'comp',Comprender:'comp',Aplicar:'apli',Analizar:'anal',Evaluar:'anal'};
+const TIPO_LABEL = {comp:'C',apli:'Ap',anal:'An'};
+const META = 70;
+
+/* estado */
+let RAW = {evaluaciones:[],respuestas:[],cognitivo:[]};
+let dominio=[], cognit=[], areas=[], preguntas=[], estudiantes=[], waterfall=[], recup={E:0,R:0,P:0,rate:0};
+
+/* helpers numéricos / formato */
+function num(v){ var n=parseFloat(String(v).replace(',','.')); return isFinite(n)?n:0; }
+function f1(n){ return (Math.round(n*10)/10).toString().replace('.',','); }
+function norm(s){ return String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); }
+
+/* tooltip */
+const tip=document.getElementById('tip');
+function showTip(e,html){tip.innerHTML=html;tip.style.opacity=1;moveTip(e);}
+function moveTip(e){const x=Math.min(e.clientX+14,window.innerWidth-230);tip.style.left=x+'px';tip.style.top=(e.clientY+14)+'px';}
+function hideTip(){tip.style.opacity=0;}
+function heatColor(v){ // 0..5 -> warm scale
+  const stops=[[0,'#C44536'],[2.5,'#E8943B'],[3.5,'#E9C46A'],[4.2,'#9DB45A'],[5,'#7A9E3F']];
+  for(let i=0;i<stops.length-1;i++){const[a,ca]=stops[i],[b,cb]=stops[i+1];
+    if(v<=b){const t=(v-a)/(b-a||1);return lerpC(ca,cb,Math.max(0,Math.min(1,t)));}}
+  return stops[stops.length-1][1];
+}
+function lerpC(c1,c2,t){const h=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
+  const a=h(c1),b=h(c2);return '#'+[0,1,2].map(i=>Math.round(a[i]+(b[i]-a[i])*t).toString(16).padStart(2,'0')).join('');}
+
+/* ============================================================
+   CARGA Y CONSTRUCCIÓN DE DATOS
+   ============================================================ */
+function banner(msg, tipo){
+  let b=document.getElementById('banner');
+  if(!b){ b=document.createElement('div'); b.id='banner';
+    b.style.cssText='margin:16px 0;padding:14px 18px;border-radius:14px;font-weight:600;font-size:14px';
+    document.querySelector('.wrap').insertBefore(b, document.querySelector('.eyebrow')); }
+  if(!msg){ b.remove(); return; }
+  b.style.background = tipo==='err' ? '#FBEAE7' : '#FBF1DF';
+  b.style.color = tipo==='err' ? '#9c2f23' : '#9a5d12';
+  b.style.border = '1px solid ' + (tipo==='err' ? '#E9C3BD' : '#EAD7B0');
+  b.innerHTML = msg;
+}
+
+async function init(){
+  if(!CONFIG.API_URL || CONFIG.API_URL.indexOf('exec')<0){
+    banner('Falta configurar <b>API_URL</b> con la URL /exec de tu Apps Script.','err'); return;
+  }
+  banner('Conectando con la planilla…','ok');
+  try{
+    const url=CONFIG.API_URL+(CONFIG.API_URL.indexOf('?')>=0?'&':'?')+'accion=datos&token='+encodeURIComponent(CONFIG.READ_TOKEN);
+    const res=await fetch(url);
+    const data=await res.json();
+    if(!data || !data.ok) throw new Error(data && data.mensaje ? data.mensaje : 'Respuesta no válida.');
+    RAW={evaluaciones:data.evaluaciones||[],respuestas:data.respuestas||[],cognitivo:data.cognitivo||[]};
+    poblarControles(data.generado);
+    rebuild();
+    banner(null);
+  }catch(err){
+    banner('<b>No se pudieron cargar los datos.</b> '+err.message+
+      '<br><span style="font-weight:500">Verificá que la app web esté implementada con acceso «Cualquier usuario», que hayas creado una nueva versión, y que el token coincida.</span>','err');
+  }
+}
+
+function poblarControles(generado){
+  const meta=document.getElementById('topmeta');
+  const cohortes={}, evals={};
+  RAW.evaluaciones.forEach(e=>{ if(e.cohorte)cohortes[e.cohorte]=1; if(e.evaluacion)evals[e.evaluacion]=1; });
+  const optEval=['<option value="">Todas las evaluaciones</option>']
+    .concat(Object.keys(evals).sort().map(v=>`<option value="${v}">${v}</option>`)).join('');
+  const optCoh=['<option value="">Todas las cohortes</option>']
+    .concat(Object.keys(cohortes).sort().map(v=>`<option value="${v}">${v}</option>`)).join('');
+  const fecha = generado ? new Date(generado).toLocaleDateString('es-AR',{day:'numeric',month:'short'}) : '—';
+  meta.innerHTML=
+    `<select id="selEval" class="chip" onchange="rebuild()" style="cursor:pointer">${optEval}</select>`+
+    `<select id="selCoh" class="chip" onchange="rebuild()" style="cursor:pointer">${optCoh}</select>`+
+    `<span class="chip">Actualizado&nbsp;<b>${fecha}</b></span>`+
+    `<button class="chip" onclick="init()" style="cursor:pointer">↻ Refrescar</button>`;
+}
+
+function filtrar(){
+  const fe=(document.getElementById('selEval')||{}).value||'';
+  const fc=(document.getElementById('selCoh')||{}).value||'';
+  const evs=RAW.evaluaciones.filter(e=>(!fe||e.evaluacion===fe)&&(!fc||e.cohorte===fc));
+  const ids={}; evs.forEach(e=>ids[e.id_evaluacion]=1);
+  return {evs, resp:RAW.respuestas.filter(r=>ids[r.id_evaluacion]), cog:RAW.cognitivo.filter(c=>ids[c.id_evaluacion])};
+}
+
+function buildData(){
+  const F=filtrar();
+
+  /* preguntas 1..10 a partir de las respuestas */
+  const byQ={};
+  F.resp.forEach(r=>{ const q=num(r.numero_pregunta); if(q<1)return; (byQ[q]=byQ[q]||[]).push(r); });
+  preguntas = Object.keys(byQ).map(Number).sort((a,b)=>a-b).map(q=>{
+    const rows=byQ[q];
+    const nivel=rows[0].nivel_cognitivo||'Comprender';
+    const tipo=NIVEL_TIPO[nivel]||'comp';
+    const n=rows.length;
+    const ac1=rows.filter(r=>num(r.numero_intentos)<=1 && num(r.puntaje)>=num(r.puntaje_maximo)).length;
+    const acF=rows.filter(r=>num(r.puntaje)>=num(r.puntaje_maximo)).length;
+    const prom=rows.reduce((a,r)=>a+(num(r.puntaje_maximo)>0?num(r.puntaje)/num(r.puntaje_maximo)*5:0),0)/n;
+    const malas={};
+    rows.filter(r=>num(r.puntaje)<num(r.puntaje_maximo)).forEach(r=>{const k=String(r.respuesta_estudiante||'—');malas[k]=(malas[k]||0)+1;});
+    let dist='—', mx=0; Object.keys(malas).forEach(k=>{if(malas[k]>mx){mx=malas[k];dist=k;}});
+    return {id:'P'+q, q:q, tipo:tipo, nivel:nivel, concepto:rows[0].tema||'(sin tema)',
+      p1:Math.round(ac1/n*100), p2:Math.round(acF/n*100), prom:Math.round(prom*10)/10,
+      distractor: dist==='—'?'—':`${dist} (${Math.round(mx/n*100)}%)`};
+  });
+  const qIndex={}; preguntas.forEach((p,i)=>qIndex[p.q]=i);
+
+  /* estudiantes (matriz) */
+  const respByEval={};
+  F.resp.forEach(r=>{ (respByEval[r.id_evaluacion]=respByEval[r.id_evaluacion]||[]).push(r); });
+  estudiantes = F.evs.map(e=>{
+    const rows=(respByEval[e.id_evaluacion]||[]);
+    const scores=preguntas.map(()=>0);
+    let attempts=1, correct1=0, recuperados=0, persistentes=0;
+    rows.forEach(r=>{
+      const i=qIndex[num(r.numero_pregunta)]; if(i==null)return;
+      const mx=num(r.puntaje_maximo)||1, pj=num(r.puntaje), ni=num(r.numero_intentos)||1;
+      scores[i]=Math.round((pj/mx)*5*2)/2;
+      attempts=Math.max(attempts,ni);
+      const ok=pj>=mx;
+      if(ni<=1 && ok) correct1++;
+      if(ni>=2 && ok) recuperados++;
+      if(!ok) persistentes++;
+    });
+    const total=scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length*10)/10:0;
+    const partes=String(e.nombre||e.identificador||'?').trim().split(/\s+/);
+    const iniciales=(partes[0]||'?').slice(0,1)+(partes[1]||'').slice(0,1);
+    return {nombre:e.nombre||e.identificador, id:e.identificador, idEval:e.id_evaluacion,
+      eval:e.evaluacion, scores, total, attempts, iniciales:iniciales.toUpperCase(),
+      correct1, recuperados, persistentes};
+  }).sort((a,b)=>b.total-a.total);
+
+  /* dominio (bandas 0–5) */
+  const bands=[
+    {name:'Excelente dominio',rng:'4,5 – 5,0',color:PALETTE.olive,test:v=>v>=4.5},
+    {name:'Buen nivel',rng:'3,5 – 4,49',color:PALETTE.gold,test:v=>v>=3.5&&v<4.5},
+    {name:'Comprensión parcial',rng:'2,5 – 3,49',color:PALETTE.honey,test:v=>v>=2.5&&v<3.5},
+    {name:'Requiere revisión',rng:'< 2,5',color:PALETTE.deepClay,test:v=>v<2.5}
+  ];
+  dominio=bands.map(b=>({name:b.name,rng:b.rng,color:b.color,count:estudiantes.filter(s=>b.test(s.total)).length}));
+
+  /* radar cognitivo (5 ejes Bloom, promedio del curso) */
+  const acc={}; BLOOM.forEach(l=>acc[l]={o:0,m:0});
+  F.resp.forEach(r=>{ const lv=r.nivel_cognitivo; if(acc[lv]){acc[lv].o+=num(r.puntaje);acc[lv].m+=num(r.puntaje_maximo);} });
+  cognit=BLOOM.map(l=>({k:l, v: acc[l].m>0?Math.round(acc[l].o/acc[l].m*100):0}));
+
+  /* recuperación formativa (agregado) */
+  let E=0,R=0;
+  F.resp.forEach(r=>{
+    const mx=num(r.puntaje_maximo)||1, pj=num(r.puntaje), ni=num(r.numero_intentos)||1, ok=pj>=mx;
+    if(ni>=2 || !ok) E++;          // error en primer intento
+    if(ni>=2 && ok) R++;           // recuperado en 2.º
+  });
+  recup={E:E,R:R,P:E-R,rate:E>0?Math.round(R/E*100):0};
+
+  /* cascada: 1.º intento vs final (0–5) */
+  let sumFirst=0,sumFinal=0,cnt=0;
+  estudiantes.forEach(s=>{ sumFinal+=s.total; cnt++;
+    const first=s.scores.length? s.scores.reduce((a,_,i)=>a,0):0; });
+  // promedio primer intento por estudiante: pregunta correcta al 1.º = 5, si no 0
+  let firstProm=0;
+  estudiantes.forEach(s=>{
+    const rows=(respByEval[s.idEval]||[]);
+    let sc=0,n=0;
+    rows.forEach(r=>{const mx=num(r.puntaje_maximo)||1,pj=num(r.puntaje),ni=num(r.numero_intentos)||1;
+      sc+=(ni<=1&&pj>=mx)?5:0; n++;});
+    firstProm += n?sc/n:0;
+  });
+  const base = estudiantes.length? Math.round(firstProm/estudiantes.length*10)/10 : 0;
+  const fin = estudiantes.length? Math.round(sumFinal/estudiantes.length*10)/10 : 0;
+  const gain = Math.round((fin-base)*10)/10;
+  waterfall=[{label:'1.º intento',value:base,type:'base'},
+    {label:'+'+f1(gain),value:Math.max(0,gain),type:'gain'},
+    {label:'Final',value:fin,type:'total'}];
+
+  /* áreas a reforzar: errores por concepto */
+  const errC={};
+  F.resp.forEach(r=>{ if(num(r.puntaje)<num(r.puntaje_maximo)){const k=r.tema||'(sin tema)';errC[k]=(errC[k]||0)+1;} });
+  areas=Object.keys(errC).map(k=>({name:k,freq:errC[k]})).sort((a,b)=>b.freq-a.freq).slice(0,6);
+}
+
+/* ============================================================
+   RENDER MAESTRO
+   ============================================================ */
+function rebuild(){
+  buildData();
+  if(!estudiantes.length){
+    banner('No hay evaluaciones registradas para los filtros elegidos.','ok');
+  }
+  renderKPIs(); donut(); radar(); waterfall_(); recflow(); areasBars(); matrix();
+  tblPreg(); tblDist(); tblReco();
+  if(estudiantes.length) openIndividual(estudiantes.length-1); else document.getElementById('ind-content').innerHTML='';
+}
+
+function renderKPIs(){
+  const totalProm=estudiantes.length?estudiantes.reduce((a,s)=>a+s.total,0)/estudiantes.length:0;
+  const logro=estudiantes.length?Math.round(estudiantes.filter(s=>s.total>=3.5).length/estudiantes.length*100):0;
+  const riesgo=estudiantes.filter(s=>s.total<2.5).length;
+  const sorted=estudiantes.map(s=>s.total).sort((a,b)=>a-b);
+  const med=sorted.length?(sorted.length%2?sorted[(sorted.length-1)/2]:(sorted[sorted.length/2-1]+sorted[sorted.length/2])/2):0;
+  const mx=sorted.length?sorted[sorted.length-1]:0, mn=sorted.length?sorted[0]:0;
+  const ids={}; estudiantes.forEach(s=>ids[s.id]=1);
+  document.getElementById('kpis').innerHTML=
+    kpiCard('', 'Estudiantes evaluados', Object.keys(ids).length, estudiantes.length+' evaluaciones registradas')+
+    kpiCard('k-part','Respuestas analizadas', RAW.respuestas.length, 'de '+RAW.evaluaciones.length+' evaluaciones')+
+    kpiCard('k-avg','Puntaje promedio', f1(totalProm)+'<span style="font-size:16px;color:var(--ink-soft)">/5</span>', 'mediana '+f1(med)+' · máx '+f1(mx)+' · mín '+f1(mn))+
+    kpiCard('k-log','Tasa de logro', logro+'%', estudiantes.filter(s=>s.total>=3.5).length+' de '+estudiantes.length+' con ≥ 3,5')+
+    kpiCard('k-rec','Tasa de recuperación', recup.rate+'%', '<span class="n">N = '+recup.E+' errores</span> en 1.º intento')+
+    kpiCard('k-risk','Estudiantes en riesgo', riesgo, 'nota &lt; 2,5');
+}
+function kpiCard(cls,lab,val,sub){
+  return `<div class="kpi ${cls}"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${sub}</div></div>`;
+}
+
+/* ---------- DONUT ---------- */
+function donut(){
+  const svg=document.getElementById('donut'); svg.innerHTML='';
+  const cx=86,cy=86,r=64,sw=26;
+  const total=dominio.reduce((a,d)=>a+d.count,0)||1;
+  const C=2*Math.PI*r; let acc=0;
+  dominio.forEach(d=>{
+    const frac=d.count/total;
+    const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.setAttribute('cx',cx);circle.setAttribute('cy',cy);circle.setAttribute('r',r);
+    circle.setAttribute('fill','none');circle.setAttribute('stroke',d.color);circle.setAttribute('stroke-width',sw);
+    circle.setAttribute('stroke-dasharray',`${frac*C} ${C}`);circle.setAttribute('stroke-dashoffset',-acc*C);
+    circle.setAttribute('transform',`rotate(-90 ${cx} ${cy})`);
+    circle.style.cursor='pointer';
+    circle.addEventListener('mousemove',e=>showTip(e,`<b>${d.name}</b><br>${d.count} estudiantes · ${Math.round(frac*100)}%`));
+    circle.addEventListener('mouseleave',hideTip);
+    svg.appendChild(circle); acc+=frac;
+  });
+  const t1=document.createElementNS('http://www.w3.org/2000/svg','text');
+  t1.setAttribute('x',cx);t1.setAttribute('y',cy-4);t1.setAttribute('text-anchor','middle');
+  t1.setAttribute('font-family','Outfit');t1.setAttribute('font-weight','800');t1.setAttribute('font-size','30');t1.setAttribute('fill','#3A2218');
+  t1.textContent=total;svg.appendChild(t1);
+  const t2=document.createElementNS('http://www.w3.org/2000/svg','text');
+  t2.setAttribute('x',cx);t2.setAttribute('y',cy+15);t2.setAttribute('text-anchor','middle');
+  t2.setAttribute('font-family','Inter');t2.setAttribute('font-size','11');t2.setAttribute('font-weight','600');t2.setAttribute('fill','#7A5A48');
+  t2.textContent='evaluados';svg.appendChild(t2);
+  const leg=document.getElementById('donut-legend'); leg.innerHTML='';
+  dominio.forEach(d=>{ const pc=Math.round(d.count/total*100);
+    leg.insertAdjacentHTML('beforeend',
+      `<div class="leg"><span class="sw" style="background:${d.color}"></span>
+       <span><span class="name">${d.name}</span><br><span class="rng">${d.rng}</span></span>
+       <span class="ct">${d.count}</span><span class="pct">${pc}%</span></div>`);
+  });
+}
+
+/* ---------- RADAR (5 ejes Bloom) ---------- */
+function radar(){
+  const svg=document.getElementById('radar'); svg.innerHTML='';
+  const cx=180,cy=128,R=82,n=cognit.length,NS='http://www.w3.org/2000/svg';
+  const angle=i=>-Math.PI/2+i*2*Math.PI/n;
+  const pt=(i,fr)=>[cx+Math.cos(angle(i))*R*fr, cy+Math.sin(angle(i))*R*fr];
+  [0.25,0.5,0.75,1].forEach(fr=>{
+    const poly=document.createElementNS(NS,'polygon');
+    poly.setAttribute('points',cognit.map((_,i)=>pt(i,fr).join(',')).join(' '));
+    poly.setAttribute('fill','none');poly.setAttribute('stroke','#EADAC8');poly.setAttribute('stroke-width','1');svg.appendChild(poly);
+  });
+  cognit.forEach((c,i)=>{
+    const [x,y]=pt(i,1);
+    const ln=document.createElementNS(NS,'line');
+    ln.setAttribute('x1',cx);ln.setAttribute('y1',cy);ln.setAttribute('x2',x);ln.setAttribute('y2',y);
+    ln.setAttribute('stroke','#EADAC8');ln.setAttribute('stroke-width','1');svg.appendChild(ln);
+    const [lx,ly]=pt(i,1.22);
+    const tx=document.createElementNS(NS,'text');
+    tx.setAttribute('x',lx);tx.setAttribute('y',ly);
+    tx.setAttribute('text-anchor', Math.abs(lx-cx)<6?'middle':(lx<cx?'end':'start'));
+    tx.setAttribute('dominant-baseline','middle');
+    tx.setAttribute('font-family','Outfit');tx.setAttribute('font-weight','700');tx.setAttribute('font-size','12');tx.setAttribute('fill','#3A2218');
+    tx.textContent=c.k;svg.appendChild(tx);
+    const tv=document.createElementNS(NS,'text');
+    tv.setAttribute('x',lx);tv.setAttribute('y',ly+14);
+    tv.setAttribute('text-anchor', Math.abs(lx-cx)<6?'middle':(lx<cx?'end':'start'));
+    tv.setAttribute('font-family','Inter');tv.setAttribute('font-size','10.5');tv.setAttribute('font-weight','700');
+    tv.setAttribute('fill',c.v<META?'#C44536':'#557026');tv.textContent=c.v+'%';svg.appendChild(tv);
+  });
+  const mp=document.createElementNS(NS,'polygon');
+  mp.setAttribute('points',cognit.map((_,i)=>pt(i,META/100).join(',')).join(' '));
+  mp.setAttribute('fill','none');mp.setAttribute('stroke','#8A4B52');mp.setAttribute('stroke-width','1.5');mp.setAttribute('stroke-dasharray','5 4');svg.appendChild(mp);
+  const dp=document.createElementNS(NS,'polygon');
+  dp.setAttribute('points',cognit.map((c,i)=>pt(i,c.v/100).join(',')).join(' '));
+  dp.setAttribute('fill','rgba(224,122,95,.28)');dp.setAttribute('stroke','#E07A5F');dp.setAttribute('stroke-width','2.5');dp.setAttribute('stroke-linejoin','round');svg.appendChild(dp);
+  cognit.forEach((c,i)=>{const [x,y]=pt(i,c.v/100);
+    const dot=document.createElementNS(NS,'circle');
+    dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('r',4.5);
+    dot.setAttribute('fill','#C44536');dot.setAttribute('stroke','#fff');dot.setAttribute('stroke-width','2');svg.appendChild(dot);});
+}
+
+/* ---------- CASCADA ---------- */
+function waterfall_(){
+  const svg=document.getElementById('waterfall'); svg.innerHTML='';
+  const NS='http://www.w3.org/2000/svg',W=380,H=250,padL=34,padB=46,padT=14,padR=14,max=5;
+  const plotH=H-padB-padT, plotW=W-padL-padR, bw=plotW/waterfall.length*0.56, gap=plotW/waterfall.length;
+  const y=v=>padT+plotH*(1-v/max);
+  [0,1,2,3,4,5].forEach(v=>{
+    const ln=document.createElementNS(NS,'line');
+    ln.setAttribute('x1',padL);ln.setAttribute('x2',W-padR);ln.setAttribute('y1',y(v));ln.setAttribute('y2',y(v));
+    ln.setAttribute('stroke','#EADAC8');ln.setAttribute('stroke-width','1');svg.appendChild(ln);
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('x',padL-7);t.setAttribute('y',y(v)+3);t.setAttribute('text-anchor','end');
+    t.setAttribute('font-size','10');t.setAttribute('fill','#7A5A48');t.setAttribute('font-family','Inter');t.textContent=v;svg.appendChild(t);
+  });
+  let cum=0;
+  waterfall.forEach((d,i)=>{
+    const cx=padL+gap*i+gap/2; let yTop,yBot,color;
+    if(d.type==='base'){yBot=y(0);yTop=y(d.value);cum=d.value;color=PALETTE.clay;}
+    else if(d.type==='gain'){yBot=y(cum);yTop=y(cum+d.value);color=PALETTE.gold;cum+=d.value;}
+    else{yBot=y(0);yTop=y(d.value);color=PALETTE.olive;}
+    const r=document.createElementNS(NS,'rect');
+    r.setAttribute('x',cx-bw/2);r.setAttribute('y',Math.min(yTop,yBot));r.setAttribute('width',bw);
+    r.setAttribute('height',Math.max(2,Math.abs(yBot-yTop)));r.setAttribute('rx','6');r.setAttribute('fill',color);svg.appendChild(r);
+    if(d.type==='gain'){const prev=padL+gap*(i-1)+gap/2;const ln=document.createElementNS(NS,'line');
+      ln.setAttribute('x1',prev+bw/2);ln.setAttribute('x2',cx-bw/2);ln.setAttribute('y1',yBot);ln.setAttribute('y2',yBot);
+      ln.setAttribute('stroke','#B89A82');ln.setAttribute('stroke-width','1.5');ln.setAttribute('stroke-dasharray','3 3');svg.appendChild(ln);}
+    const vt=document.createElementNS(NS,'text');
+    vt.setAttribute('x',cx);vt.setAttribute('y',Math.min(yTop,yBot)-6);vt.setAttribute('text-anchor','middle');
+    vt.setAttribute('font-family','Outfit');vt.setAttribute('font-weight','800');vt.setAttribute('font-size','13');
+    vt.setAttribute('fill',d.type==='gain'?'#9a5d12':'#3A2218');
+    vt.textContent=d.type==='gain'?'+'+f1(d.value):f1(d.value);svg.appendChild(vt);
+    const xt=document.createElementNS(NS,'text');
+    xt.setAttribute('x',cx);xt.setAttribute('y',H-padB+18);xt.setAttribute('text-anchor','middle');
+    xt.setAttribute('font-family','Inter');xt.setAttribute('font-size','11');xt.setAttribute('font-weight','600');xt.setAttribute('fill','#7A5A48');
+    xt.textContent=d.type==='gain'?'':d.label;svg.appendChild(xt);
+  });
+}
+
+/* ---------- RECUPERACIÓN (distintivo) ---------- */
+function recflow(){
+  const c=document.getElementById('recflow');
+  if(recup.E===0){ c.innerHTML='<p class="hint">Sin errores de primer intento registrados con los filtros actuales.</p>'; return; }
+  const fR=recup.R||0.0001, fP=recup.P||0.0001;
+  c.innerHTML=
+    `<div class="rec-bignum"><span class="big">${recup.rate}%</span>
+      <span class="meta">de los <b>${recup.E} errores</b> en primer intento se recuperaron tras la reformulación.</span></div>
+     <div class="flowbar">
+       <div class="seg rec" style="flex:${fR}"><span class="pv">${recup.R}</span><span class="pl">Recuperados en 2.º intento</span></div>
+       <div class="seg per" style="flex:${fP}"><span class="pv">${recup.P}</span><span class="pl">Error persistente</span></div>
+     </div>
+     <div class="rec-note">
+       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C44536" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+       <span>Los <b>${recup.P} errores persistentes</b> no se resuelven con una devolución breve: requieren intervención pedagógica directa.</span>
+     </div>`;
+}
+
+/* ---------- ÁREAS ---------- */
+function areasBars(){
+  const cont=document.getElementById('areas'); cont.innerHTML='';
+  if(!areas.length){ cont.innerHTML='<p class="hint">Sin conceptos con errores registrados.</p>'; return; }
+  const max=Math.max(...areas.map(a=>a.freq))||1;
+  areas.forEach((a,i)=>{
+    const w=(a.freq/max*100).toFixed(0);
+    const row=document.createElement('div');row.className='bar-row';
+    row.innerHTML=`<div class="top"><span>${i+1}. ${a.name}</span><span class="freq">${a.freq} ${a.freq===1?'mención':'menciones'}</span></div>
+      <div class="track"><div class="fill" style="width:0"></div></div>`;
+    cont.appendChild(row);
+    requestAnimationFrame(()=>setTimeout(()=>row.querySelector('.fill').style.width=w+'%',60+i*70));
+  });
+}
+
+/* ---------- MATRIZ ---------- */
+function matrix(){
+  const tbl=document.getElementById('matrix');
+  if(!estudiantes.length || !preguntas.length){ tbl.innerHTML='<tbody><tr><td style="padding:18px" class="stud-cell">Sin datos para mostrar.</td></tr></tbody>'; return; }
+  let head='<thead><tr><th class="stud-cell" style="text-align:left">Estudiante</th>';
+  preguntas.forEach(q=>{ head+=`<th class="qh">${q.id}<span class="ct">${TIPO_LABEL[q.tipo]}</span></th>`; });
+  head+='<th class="tot-cell">Nota</th></tr></thead>';
+  let body='<tbody>';
+  estudiantes.forEach((s,si)=>{
+    body+=`<tr><td class="stud-cell" data-idx="${si}">${s.nombre}</td>`;
+    s.scores.forEach((v,qi)=>{ const bg=heatColor(v),txt=v>=3.5?'#2c2014':'#fff';
+      body+=`<td class="cell" data-s="${si}" data-q="${qi}" style="background:${bg};color:${txt}"><span>${f1(v)}</span></td>`; });
+    const tbg=heatColor(s.total),tt=s.total>=3.5?'#2c2014':'#fff';
+    body+=`<td class="tot-cell" data-idx="${si}" style="background:${tbg};color:${tt};cursor:pointer">${f1(s.total)}</td></tr>`;
+  });
+  const avgQ=preguntas.map((_,qi)=>Math.round(estudiantes.reduce((a,s)=>a+s.scores[qi],0)/estudiantes.length*10)/10);
+  const avgTot=Math.round(estudiantes.reduce((a,s)=>a+s.total,0)/estudiantes.length*10)/10;
+  body+=`<tr style="border-top:2px solid var(--clay)"><td class="stud-cell" style="font-family:Outfit;font-weight:800;color:var(--plum)">Promedio del curso</td>`;
+  avgQ.forEach(v=>{body+=`<td class="cell" style="background:${heatColor(v)};color:${v>=3.5?'#2c2014':'#fff'};font-style:italic"><span>${f1(v)}</span></td>`;});
+  body+=`<td class="tot-cell" style="background:${heatColor(avgTot)};color:${avgTot>=3.5?'#2c2014':'#fff'}">${f1(avgTot)}</td></tr></tbody>`;
+  tbl.innerHTML=head+body;
+  tbl.querySelectorAll('.cell[data-s]').forEach(c=>{
+    c.addEventListener('mousemove',e=>{const s=estudiantes[c.dataset.s],q=preguntas[c.dataset.q];
+      showTip(e,`<b>${s.nombre}</b><br>${q.id} · ${q.concepto}<br>Puntaje: ${f1(s.scores[c.dataset.q])} / 5`);});
+    c.addEventListener('mouseleave',hideTip);
+  });
+  tbl.querySelectorAll('[data-idx]').forEach(el=>{el.style.cursor='pointer';
+    el.addEventListener('click',()=>openIndividual(+el.dataset.idx));});
+}
+
+/* ---------- DRILL-DOWN ---------- */
+function tblPreg(){
+  if(!preguntas.length){document.getElementById('tbl-preg').innerHTML='<tbody><tr><td style="padding:14px">Sin datos.</td></tr></tbody>';return;}
+  let h='<thead><tr><th>Pregunta</th><th>Nivel</th><th>Concepto</th><th>Acierto 1.º</th><th>Acierto final</th><th>Promedio</th></tr></thead><tbody>';
+  preguntas.forEach(q=>{
+    const cls=q.tipo,lab=q.nivel,fillc=q.p1>=70?PALETTE.olive:q.p1>=55?PALETTE.honey:PALETTE.deepClay;
+    h+=`<tr><td><b>${q.id}</b></td><td><span class="pill ${cls}">${lab}</span></td><td>${q.concepto}</td>
+      <td><span class="mini-track"><span class="mini-fill" style="width:${q.p1}%;background:${fillc}"></span></span>${q.p1}%</td>
+      <td>${q.p2}%</td><td><b style="font-family:Outfit">${f1(q.prom)}</b></td></tr>`;
+  });
+  document.getElementById('tbl-preg').innerHTML=h+'</tbody>';
+}
+function tblDist(){
+  let h='<thead><tr><th>Pregunta</th><th>Concepto</th><th>Respuesta incorrecta más frecuente</th></tr></thead><tbody>';
+  preguntas.slice().sort((a,b)=>a.prom-b.prom).forEach(q=>{h+=`<tr><td><b>${q.id}</b></td><td>${q.concepto}</td><td>${q.distractor}</td></tr>`;});
+  document.getElementById('tbl-dist').innerHTML=h+'</tbody>';
+}
+function tblReco(){
+  let h='<thead><tr><th>Concepto a reforzar</th><th>Errores</th></tr></thead><tbody>';
+  if(!areas.length){h+='<tr><td colspan="2" style="padding:14px">Sin áreas a reforzar.</td></tr>';}
+  const max=Math.max(...areas.map(a=>a.freq),1);
+  areas.forEach(x=>{h+=`<tr><td>Releer y practicar: <b>${x.name}</b></td>
+    <td><span class="mini-track"><span class="mini-fill" style="width:${x.freq/max*100}%;background:${PALETTE.clay}"></span></span>${x.freq}</td></tr>`;});
+  document.getElementById('tbl-reco').innerHTML=h+'</tbody>';
+}
+
+/* ---------- INDIVIDUAL ---------- */
+function openIndividual(idx){
+  const s=estudiantes[idx]; if(!s)return;
+  const weak=preguntas.map((q,i)=>({c:q.concepto,v:s.scores[i]})).sort((a,b)=>a.v-b.v).slice(0,3);
+  const html=`
+    <div class="ind-card">
+      <div class="ind-head">
+        <div class="ava">${s.iniciales}</div>
+        <div><h4>${s.nombre}</h4><div class="meta">${s.eval||''} · ${s.id} · ${s.attempts} intento${s.attempts>1?'s':''}</div></div>
+        <span class="tag" style="margin-left:auto;background:${heatColor(s.total)};color:${s.total>=3.5?'#2c2014':'#fff'}">Nota ${f1(s.total)} / 5</span>
+      </div>
+      <div class="ind-mini-kpis">
+        <div><div class="l">Aciertos 1.º</div><div class="v">${s.correct1}/${preguntas.length}</div></div>
+        <div><div class="l">Recuperados 2.º</div><div class="v">${s.recuperados}</div></div>
+        <div><div class="l">Persistentes</div><div class="v">${s.persistentes}</div></div>
+        <div><div class="l">Nota final</div><div class="v">${f1(s.total)}</div></div>
+      </div>
+      <div class="ind-cols">
+        <div>
+          <h5>Áreas a reforzar</h5>
+          <ul>${weak.map(w=>`<li><b>${w.c}</b> — puntaje ${f1(w.v)}/5</li>`).join('')}</ul>
+        </div>
+        <div>
+          <h5>Recomendaciones</h5>
+          <ul>
+            <li>Releer el contenido de <b>${weak[0]?weak[0].c:'los temas más flojos'}</b>.</li>
+            <li>Resolver actividades de práctica aplicada.</li>
+            ${s.persistentes>2?'<li><b>Consultar al docente:</b> errores persistentes tras el 2.º intento.</li>':'<li>Comparar conceptos con un cuadro de doble entrada.</li>'}
+          </ul>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('ind-content').innerHTML=html;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.pane==='ind'));
+  document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active',p.id==='pane-ind'));
+  document.getElementById('pane-ind').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+/* ---------- TABS ---------- */
+document.getElementById('tabs').addEventListener('click',e=>{
+  const t=e.target.closest('.tab');if(!t)return;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  const id='pane-'+t.dataset.pane;
+  document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active',p.id===id));
+});
+document.addEventListener('mousemove',e=>{if(tip.style.opacity==='1')moveTip(e);});
+
+/* arranque */
+init();
+
+</script>
+</body>
+</html>
